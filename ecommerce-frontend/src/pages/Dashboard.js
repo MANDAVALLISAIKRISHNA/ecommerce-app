@@ -4,6 +4,13 @@ import { useNavigate } from "react-router-dom";
 
 function Dashboard() {
   const [products, setProducts] = useState([]);
+  const [product, setProduct] = useState({
+    name: "",
+    description: "",
+    price: ""
+  });
+  const [editId, setEditId] = useState(null);
+
   const role = localStorage.getItem("role");
   const navigate = useNavigate();
 
@@ -20,12 +27,42 @@ function Dashboard() {
     }
   };
 
+  const addProduct = async () => {
+    try {
+      await API.post("/products", product);
+      setProduct({ name: "", description: "", price: "" });
+      fetchProducts();
+    } catch (err) {
+      console.error("Error adding product:", err);
+    }
+  };
+
   const deleteProduct = async (id) => {
     try {
       await API.delete(`/products/${id}`);
       fetchProducts();
     } catch (err) {
-      console.error("Delete error:", err);
+      console.error("Error deleting product:", err);
+    }
+  };
+
+  const editProduct = (p) => {
+    setEditId(p.id);
+    setProduct({
+      name: p.name,
+      description: p.description,
+      price: p.price
+    });
+  };
+
+  const updateProduct = async () => {
+    try {
+      await API.put(`/products/${editId}`, product);
+      setEditId(null);
+      setProduct({ name: "", description: "", price: "" });
+      fetchProducts();
+    } catch (err) {
+      console.error("Error updating product:", err);
     }
   };
 
@@ -46,6 +83,42 @@ function Dashboard() {
         </div>
       </div>
 
+      {role === "ADMIN" && (
+        <div style={{ marginBottom: "20px", border: "1px solid #ccc", padding: "15px", borderRadius: "10px" }}>
+          <h3>{editId ? "Update Product" : "Add Product"}</h3>
+
+          <input
+            type="text"
+            placeholder="Product Name"
+            value={product.name}
+            onChange={(e) => setProduct({ ...product, name: e.target.value })}
+            style={{ marginRight: "10px", padding: "8px" }}
+          />
+
+          <input
+            type="text"
+            placeholder="Description"
+            value={product.description}
+            onChange={(e) => setProduct({ ...product, description: e.target.value })}
+            style={{ marginRight: "10px", padding: "8px" }}
+          />
+
+          <input
+            type="number"
+            placeholder="Price"
+            value={product.price}
+            onChange={(e) => setProduct({ ...product, price: e.target.value })}
+            style={{ marginRight: "10px", padding: "8px" }}
+          />
+
+          {editId ? (
+            <button onClick={updateProduct}>Update Product</button>
+          ) : (
+            <button onClick={addProduct}>Add Product</button>
+          )}
+        </div>
+      )}
+
       {products.length === 0 ? (
         <p>No products found</p>
       ) : (
@@ -65,7 +138,12 @@ function Dashboard() {
               <p><strong>₹ {p.price}</strong></p>
 
               {role === "ADMIN" && (
-                <button onClick={() => deleteProduct(p.id)}>Delete</button>
+                <>
+                  <button onClick={() => editProduct(p)} style={{ marginRight: "10px" }}>
+                    Edit
+                  </button>
+                  <button onClick={() => deleteProduct(p.id)}>Delete</button>
+                </>
               )}
             </div>
           ))}

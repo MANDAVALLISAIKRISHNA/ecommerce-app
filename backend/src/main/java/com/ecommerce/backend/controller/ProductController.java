@@ -26,6 +26,17 @@ public class ProductController {
 		return repo.save(product);
 	}
 
+	@PutMapping("/{id}")
+	public Product updateProduct(@PathVariable Long id, @RequestBody Product updatedProduct) {
+		Product product = repo.findById(id).orElseThrow();
+
+		product.setName(updatedProduct.getName());
+		product.setDescription(updatedProduct.getDescription());
+		product.setPrice(updatedProduct.getPrice());
+
+		return repo.save(product);
+	}
+
 	@DeleteMapping("/{id}")
 	public void deleteProduct(@PathVariable Long id) {
 		repo.deleteById(id);
